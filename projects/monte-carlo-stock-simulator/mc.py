@@ -23,8 +23,8 @@ def get_data(stocks, start, end):
     return meanReturns, covMatrix
 
 # define our stocks and timeframe
-stockList = ["CBA", "BHP", "TLS", "NAB", "WBC", "STO"]
-stocks = [stock + ".AX" for stock in stockList] # add ASX identifier to each ticker
+stockList = ["RY", "SHOP", "ENB", "CNR", "AEM", "ATD"] # selected TSX-listed companies
+stocks = [stock + ".TO" for stock in stockList] # add TSX identifier for Yahoo Finance
 endDate = dt.datetime.now()
 startDate = endDate - dt.timedelta(days=300) # use the past 300 days of data
 
