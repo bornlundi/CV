@@ -1,0 +1,1 @@
+(()=>{const current=window.location.pathname.split("/").pop()||"index.html";document.querySelectorAll(".nav a").forEach(link=>{if(link.getAttribute("href").split("/").pop()===current)link.setAttribute("aria-current","page")});const year=document.querySelector("[data-year]");if(year)year.textContent=new Date().getFullYear()})();
