@@ -111,3 +111,11 @@ For sufficiently small step sizes, their errors are expected to decrease approxi
 ## 6. Conclusion
 
 RK4 provides greater accuracy than Euler for the tested step sizes. Reducing the step size improves both methods, demonstrating the relationship between numerical accuracy and computational step size.
+
+## Results
+
+### Numerical Solution Comparison
+
+![ODE Comparison and Error Comparison](results/ode_comparison.png)
+
+### Numerical Error Analysis
