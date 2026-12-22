@@ -2,19 +2,29 @@
 
 ## Objective
 
-The project uses Monte Carlo methods to generate many possible stock-price trajectories under a Geometric Brownian Motion (GBM) model. It is intended to illustrate stochastic modelling, random sampling, and the interpretation of simulated outcome distributions.
+This project uses Monte Carlo simulation to generate possible future stock prices using Geometric Brownian Motion (GBM).
+
+The goal is to explore different possible price movements by running multiple simulations and analyzing their results.
 
 ## Geometric Brownian Motion
 
-The continuous-time GBM process is
+GBM is a mathematical model used to represent how stock prices change over time.
+
+The continuous-time equation is:
 
 $$
-dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.
+dS_t = \mu S_t\,dt + \sigma S_t\,dW_t
 $$
 
-Here, $S_t$ denotes the stock price, $\mu$ the drift, $\sigma$ the volatility, and $W_t$ standard Brownian motion.
+Where:
 
-For a time step $\Delta t$, the exact GBM discretization is
+- $S_t$ = Stock price
+- $\mu$ = Expected return (drift)
+- $\sigma$ = Volatility
+- $dt$ = Change in time
+- $dW_t$ = Random movement (Brownian motion)
+
+For the simulations, I use the discrete-time version of GBM:
 
 $$
 S_{t+\Delta t}
@@ -22,25 +32,38 @@ S_{t+\Delta t}
 S_t\exp\left[
 \left(\mu-\frac{\sigma^2}{2}\right)\Delta t
 +\sigma\sqrt{\Delta t}Z_t
-\right],
-\qquad Z_t\sim N(0,1).
+\right]
 $$
 
-Each simulated path is produced by drawing a sequence of independent standard-normal shocks and applying the update repeatedly.
+Where $Z_t$ is a random value drawn from a standard normal distribution.
 
-## Monte Carlo procedure
+This equation is applied repeatedly to generate different possible stock price paths.
 
-1.  Obtain historical price observations for the selected asset.
-2.  Calculate returns from the historical price series.
-3.  Estimate the drift and volatility using the approach implemented in the Python script.
-4.  Generate random shocks for each simulation and time step.
-5.  Apply the GBM update to construct simulated paths.
-6.  Summarize the simulated prices using averages, medians, and percentile intervals.
+## Monte Carlo Simulation
 
-## Important implementation detail
+The simulation follows these steps:
 
-The exact return definition, annualization convention, drift estimator, volatility estimator, and percentile calculation must match the code in `mc.py`. Document any changes here when the implementation is refined. In particular, distinguish a central 95% interval (2.5th to 97.5th percentiles) from a one-sided 5th-to-95th percentile range.
+1. Collect historical stock price data.
+2. Calculate historical returns.
+3. Estimate expected returns and volatility.
+4. Generate random values for each simulation.
+5. Apply the GBM equation to generate possible future prices.
+6. Repeat the process and analyze the results.
+
+## Analyzing Results
+
+After running the simulations, I look at:
+
+- **Mean:** Average simulated stock price.
+- **Median:** Middle simulated stock price.
+- **95% Interval:** Range containing the middle 95% of simulated outcomes (2.5th to 97.5th percentiles).
+
+These measurements help show the range of possible outcomes rather than relying on a single predicted price.
 
 ## Limitations
 
-GBM is a simplifying model. It assumes constant drift and volatility and normally distributed increments in log prices. Actual financial markets can exhibit jumps, volatility clustering, fat tails, changing correlations, and structural breaks. Simulated paths should therefore be treated as conditional model scenarios rather than forecasts.
+GBM is a simplified model of how stock prices behave. It assumes that expected returns and volatility remain constant over time.
+
+In reality, markets are more complicated. Unexpected events, market crashes and changing volatility can all affect stock prices.
+
+For this reason, the simulations should be treated as possible scenarios rather than accurate predictions of future prices.
