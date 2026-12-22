@@ -2,64 +2,32 @@
 
 ## Overview
 
-A Python simulation of a damped harmonic oscillator comparing two numerical methods: Euler's Method and Fourth-Order Runge-Kutta (RK4).
+A Python project that solves a damped harmonic oscillator using two numerical methods: Euler's method and the fourth-order Runge-Kutta method (RK4).
 
-Both methods are compared against the exact analytical solution to investigate accuracy and numerical error.
+Both numerical solutions are compared against the exact analytical solution. The project also measures how the maximum numerical error changes as the integration step size is reduced.
 
-## Methods
+## The System
 
-- **Euler:** Estimates the next value using the current rate of change.
-- **RK4:** Uses four slope estimates per time step to improve accuracy.
-
-## Results
-
-The simulation produces two plots:
-
-1. Position over time, comparing both methods against the exact solution.
-2. Maximum numerical error across different time step sizes.
-
-RK4 produces smaller errors than Euler for the tested step sizes. Both methods generally become more accurate as the step size decreases.
-
-## Technologies
-
-- Python
-- NumPy
-- Matplotlib
-
-## How to Run
-
-```bash
-pip install numpy matplotlib
-python numerical_ode_solver.py
-```
-# Methodology
-
-## 1. Objective
-
-Compare Euler's Method and Fourth-Order Runge-Kutta (RK4) by solving a damped harmonic oscillator and measuring their accuracy against an exact solution.
-
-## 2. System
-
-The oscillator is described by:
+The damped harmonic oscillator is described by:
 
 $$
 m\frac{d^2x}{dt^2}+c\frac{dx}{dt}+kx=0
 $$
 
-The simulation uses:
+The simulation uses the following parameters:
 
 | Parameter | Value |
 |---|---:|
 | Mass | 1.0 kg |
-| Damping | 0.4 |
+| Damping coefficient | 0.4 kg/s |
 | Spring constant | 4.0 N/m |
 | Initial position | 1.0 m |
 | Initial velocity | 0.0 m/s |
 | Simulation time | 20 s |
 
-## 3. Numerical Methods
+## Numerical Methods
 
-The second-order equation is rewritten as two first-order equations:
+The second-order equation is rewritten as a system of two first-order equations:
 
 $$
 \frac{dx}{dt}=v
@@ -69,52 +37,59 @@ $$
 \frac{dv}{dt}=-\frac{c}{m}v-\frac{k}{m}x
 $$
 
-**Euler's Method** estimates the next value using the current slope:
+**Euler's method** uses the slope at the beginning of each time step:
 
 $$
 y_{n+1}=y_n+hf(t_n,y_n)
 $$
 
-**RK4** uses four slope estimates to calculate a more accurate next value:
+**RK4** combines four slope estimates to update the solution:
 
 $$
 y_{n+1}=y_n+\frac{h}{6}(k_1+2k_2+2k_3+k_4)
 $$
 
-## 4. Error Analysis
+Euler has first-order global accuracy, while RK4 has fourth-order global accuracy for sufficiently smooth problems.
+
+## Error Analysis
 
 The exact analytical solution provides a reference for measuring numerical error.
 
-Absolute error is calculated as:
+The absolute position error at a time step is:
 
 $$
 E=|x_{\text{numerical}}-x_{\text{exact}}|
 $$
 
-Maximum error is measured across five step sizes:
+For each method, the program records the maximum absolute error over the full simulation interval using these step sizes:
 
 $$
 h=0.2,\ 0.1,\ 0.05,\ 0.025,\ 0.0125
 $$
 
-## 5. Results
-
-The simulation compares both methods using:
-
-- Position vs. time.
-- Maximum error vs. step size.
-
-Euler has first-order global accuracy, while RK4 has fourth-order global accuracy.
-
-For sufficiently small step sizes, their errors are expected to decrease approximately as $O(h)$ and $O(h^4)$, respectively.
-
-## 6. Conclusion
-
-RK4 provides greater accuracy than Euler for the tested step sizes. Reducing the step size improves both methods, demonstrating the relationship between numerical accuracy and computational step size.
+The script prints an error table and plots maximum error against step size on logarithmic axes.
 
 ## Results
 
-### Numerical Solution Comparison and Numerical Error Comparison
-It's found that RK4 follows the analytical solution more closely than Euler's Method, demonstrating the improved accuracy of fourth-order integration. Where both methods become more accurate as the step size decreases. RK4 demonstrates a faster reduction in global error compared to Euler's Method.
+The left plot compares the numerical position estimates with the analytical solution. The right plot shows how the maximum absolute error changes with the step size.
+
+RK4 is expected to track the analytical solution more closely than Euler for these step sizes. Reducing the step size decreases the numerical error for both methods, with RK4 generally showing a faster reduction.
 
 ![ODE Comparison and Error Comparison](results/ODE_solver.png)
+
+## Technologies
+
+- Python
+- NumPy
+- Matplotlib
+
+## How to Run
+
+From this project directory:
+
+```bash
+pip install numpy matplotlib
+python numerical-ode-solver.py
+```
+
+The script prints the maximum-error comparison and saves the plot to `results/ODE_solver.png`.
