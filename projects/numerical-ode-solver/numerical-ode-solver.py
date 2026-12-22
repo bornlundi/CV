@@ -1,108 +1,178 @@
-import numpy as np
+"""Compare Euler's method and RK4 on a damped harmonic oscillator.
+
+Both numerical solutions are compared with the exact analytical solution.
+The script also measures maximum absolute position error for several step sizes.
+"""
+
+from pathlib import Path
+
 import matplotlib.pyplot as plt
+import numpy as np
 
-# let's get our system
-m = 1.0                       # mass (kg)
-c = 0.4                       # damp coeff
-k = 4.0                       # k value (N/m)
 
-x0 = 1.0                      # start pos (metres)
-v0 = 0.0                      # start pos/t (metres/second)
-T = 20                         # simtime (seconds)
+# Physical parameters for the damped harmonic oscillator.
+MASS = 1.0
+DAMPING = 0.4
+SPRING_CONSTANT = 4.0
 
-# first the exact solution
-# notice this system is underdamped c < k
+# Initial conditions and simulation horizon.
+INITIAL_POSITION = 1.0
+INITIAL_VELOCITY = 0.0
+FINAL_TIME = 20.0
 
-gamma = c / (2 * m)           # damping
-w0 = np.sqrt(k / m)           # natural ang f
-wd = np.sqrt(w0**2 - gamma**2)  # damped ang f
+# Step sizes used to compare numerical accuracy.
+STEP_SIZES = [0.2, 0.1, 0.05, 0.025, 0.0125]
 
-def exact(t): # get theoretical position to compare methods against, using expnential becasue oscillations decrease
-    A = x0
-    B = (v0 + gamma * x0) / wd
-    return np.exp(-gamma*t) * (
-        A*np.cos(wd*t) + B*np.sin(wd*t)
+
+# Constants used in the analytical solution.
+damping_rate = DAMPING / (2 * MASS)
+natural_frequency = np.sqrt(SPRING_CONSTANT / MASS)
+damped_frequency = np.sqrt(natural_frequency**2 - damping_rate**2)
+
+
+def exact(time):
+    """Return the analytical position of the underdamped oscillator."""
+    coefficient_a = INITIAL_POSITION
+    coefficient_b = (
+        INITIAL_VELOCITY + damping_rate * INITIAL_POSITION
+    ) / damped_frequency
+
+    return np.exp(-damping_rate * time) * (
+        coefficient_a * np.cos(damped_frequency * time)
+        + coefficient_b * np.sin(damped_frequency * time)
     )
 
-# we define our differential equations
 
-def derivatives(x, v):
-    dx = v # how fast position changes
-    dv = -(c/m)*v - (k/m)*x # a rearrange of of F = ma = forces and dividing m across to set up ode
-    return dx, dv # Return both rates of change.
+def derivatives(position, velocity):
+    """Return dx/dt and dv/dt for the first-order system."""
+    dx_dt = velocity
+    dv_dt = (
+        -(DAMPING / MASS) * velocity
+        -(SPRING_CONSTANT / MASS) * position
+    )
+    return dx_dt, dv_dt
 
-# Numerical Solver 
 
-def solve(dt, method): # dt is timestep size, method is Euler or RK4
+def solve(step_size, method):
+    """Solve the oscillator with Euler's method or fourth-order RK4."""
+    if step_size <= 0:
+        raise ValueError("step_size must be positive.")
 
-    steps = int(T / dt)       # Number of calculations
-    x, v = x0, v0             # Reset starting conditions
-    times = np.linspace(0, T, steps + 1) # our times we will graph against
-    positions = [x] # store intitial pos before timesteps. 
-    for i in range(steps): # complete until reaching T 
+    if method not in ("Euler", "RK4"):
+        raise ValueError("method must be either 'Euler' or 'RK4'.")
 
+    number_of_steps = round(FINAL_TIME / step_size)
+
+    # Require an exact number of equal steps to reach FINAL_TIME.
+    if not np.isclose(number_of_steps * step_size, FINAL_TIME):
+        raise ValueError("step_size must divide FINAL_TIME evenly.")
+
+    times = np.linspace(0, FINAL_TIME, number_of_steps + 1)
+    position = INITIAL_POSITION
+    velocity = INITIAL_VELOCITY
+    positions = [position]
+
+    for _ in range(number_of_steps):
         if method == "Euler":
-            dx, dv = derivatives(x, v) # current slope to estimate the next value.
-            x += dt * dx # update pos and v using one estimate
-            v += dt * dv
+            # Euler uses the slope at the beginning of the time step.
+            dx, dv = derivatives(position, velocity)
+            position += step_size * dx
+            velocity += step_size * dv
 
         else:
-            # RK4 uses four slope estimates instead of just one.
+            # RK4 combines four slope estimates for a more accurate update.
+            k1_x, k1_v = derivatives(position, velocity)
 
-            a1, b1 = derivatives(x, v) # first est: slope at beginning
-            a2, b2 = derivatives(x + dt*a1/2, v + dt*b1/2) # second est: slope halfway through
-            a3, b3 = derivatives(x + dt*a2/2, v + dt*b2/2) # third est: slope halfway again
-            a4, b4 = derivatives(x + dt*a3, v + dt*b3) # slope at the end of step. 
-            x += dt*(a1 + 2*a2 + 2*a3 + a4)/6 # weighted average combination of slopes gotten. 
-            v += dt*(b1 + 2*b2 + 2*b3 + b4)/6
-        positions.append(x) # save position for later use
+            k2_x, k2_v = derivatives(
+                position + step_size * k1_x / 2,
+                velocity + step_size * k1_v / 2,
+            )
 
-    
-    return times, np.array(positions) # return times and positions. 
+            k3_x, k3_v = derivatives(
+                position + step_size * k2_x / 2,
+                velocity + step_size * k2_v / 2,
+            )
 
-# compare methods
-   
-dt = 0.1  # arbitrary choice
-times, euler = solve(dt, "Euler") # run sim for both methods
-_, rk4 = solve(dt, "RK4")
-actual = exact(times) # calculate theoretical exact for both methods. 
+            k4_x, k4_v = derivatives(
+                position + step_size * k3_x,
+                velocity + step_size * k3_v,
+            )
 
-# Get Error 
-step_sizes = [0.2, 0.1, 0.05, 0.025, 0.0125] # try out different sizes of course. 
-euler_errors = [] # our error list. 
-rk4_errors = []
+            position += step_size * (
+                k1_x + 2 * k2_x + 2 * k3_x + k4_x
+            ) / 6
 
-for step in step_sizes:
-    t, e = solve(step, "Euler") # get euler
-    _, r = solve(step, "RK4") # get RK4
-    actual_step = exact(t) # get exact to compare
+            velocity += step_size * (
+                k1_v + 2 * k2_v + 2 * k3_v + k4_v
+            ) / 6
 
-    euler_errors.append(np.max(np.abs(e - actual_step))) # get real difference. 
-    rk4_errors.append(np.max(np.abs(r - actual_step)))
+        positions.append(position)
 
-# Display Results
+    return times, np.array(positions)
 
-fig, axes = plt.subplots(1, 2, figsize=(13, 5)) # two side by side graphs
 
-axes[0].plot(times, actual, label="Exact", linewidth=2) # 1 compares calcd pos over time
-axes[0].plot(times, euler, "--", label="Euler")
-axes[0].plot(times, rk4, ":", label="RK4")
+def main():
+    """Run both methods, compare errors, print results, and save the plot."""
+    # Compare the methods at a representative step size.
+    comparison_step = 0.1
+    times, euler_positions = solve(comparison_step, "Euler")
+    _, rk4_positions = solve(comparison_step, "RK4")
+    exact_positions = exact(times)
 
-axes[0].set_title("Damped Harmonic Oscillator")
-axes[0].set_xlabel("Time (seconds)")
-axes[0].set_ylabel("Position (metres)")
-axes[0].legend()
-axes[0].grid()
+    # Calculate the maximum absolute error for each tested step size.
+    euler_errors = []
+    rk4_errors = []
 
-axes[1].loglog(step_sizes, euler_errors, "o-", label="Euler") # 2 compares error as step size decreases, use log scale to see 
-axes[1].loglog(step_sizes, rk4_errors, "o-", label="RK4")
+    for step_size in STEP_SIZES:
+        step_times, euler_result = solve(step_size, "Euler")
+        _, rk4_result = solve(step_size, "RK4")
+        exact_result = exact(step_times)
 
-axes[1].set_title("Numerical Error vs. Step Size")
-axes[1].set_xlabel("Step Size (seconds)")
-axes[1].set_ylabel("Maximum Absolute Error")
-axes[1].legend()
-axes[1].grid()
+        euler_error = np.max(np.abs(euler_result - exact_result))
+        rk4_error = np.max(np.abs(rk4_result - exact_result))
 
-plt.tight_layout()
-plt.show()
+        euler_errors.append(euler_error)
+        rk4_errors.append(rk4_error)
 
+    print("Maximum absolute position error")
+    print(f"{'Step size':>12} {'Euler':>15} {'RK4':>15}")
+    for step_size, euler_error, rk4_error in zip(
+        STEP_SIZES, euler_errors, rk4_errors
+    ):
+        print(f"{step_size:12.5f} {euler_error:15.8e} {rk4_error:15.8e}")
+
+    # Create a side-by-side comparison of position and numerical error.
+    figure, axes = plt.subplots(1, 2, figsize=(13, 5))
+
+    axes[0].plot(times, exact_positions, label="Exact", linewidth=2)
+    axes[0].plot(times, euler_positions, "--", label="Euler")
+    axes[0].plot(times, rk4_positions, ":", label="RK4")
+    axes[0].set_title("Damped Harmonic Oscillator")
+    axes[0].set_xlabel("Time (seconds)")
+    axes[0].set_ylabel("Position (metres)")
+    axes[0].legend()
+    axes[0].grid(alpha=0.3)
+
+    axes[1].loglog(STEP_SIZES, euler_errors, "o-", label="Euler")
+    axes[1].loglog(STEP_SIZES, rk4_errors, "o-", label="RK4")
+    axes[1].set_title("Numerical Error vs. Step Size")
+    axes[1].set_xlabel("Step Size (seconds)")
+    axes[1].set_ylabel("Maximum Absolute Error")
+    axes[1].legend()
+    axes[1].grid(alpha=0.3)
+
+    figure.tight_layout()
+
+    # Save the plot in the results folder beside this Python file.
+    results_dir = Path(__file__).resolve().parent / "results"
+    results_dir.mkdir(exist_ok=True)
+    figure.savefig(
+        results_dir / "ODE_solver.png",
+        dpi=300,
+        bbox_inches="tight",
+    )
+    plt.show()
+
+
+if __name__ == "__main__":
+    main()
