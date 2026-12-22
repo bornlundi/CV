@@ -86,3 +86,16 @@ GBM is a simplified model of how stock prices behave. It assumes that expected r
 In reality, markets are more complicated. Unexpected events, market crashes and changing volatility can all affect stock prices.
 
 For this reason, the simulations should be treated as possible scenarios rather than accurate predictions of future prices.
+
+## Results
+
+### Simulated Stock Price Paths
+Multiple stock price trajectories are generated using Geometric Brownian Motion, illustrating the range of possible future price movements.
+
+![Stock Simulations](results/paths.png)
+
+### Distribution of Final Stock Prices
+The histogram shows the distribution of simulated final stock prices, illustrating the range and likelihood of different outcomes under the model.
+
+![Price Distribution](results/finalprices.png)
+
