@@ -27,8 +27,7 @@ Where:
 For the simulations, I use the discrete-time version of GBM:
 
 $$
-S_{t+\Delta t}
-=
+S_{t+\Delta t} =
 S_t\exp\left[
 \left(\mu-\frac{\sigma^2}{2}\right)\Delta t
 +\sigma\sqrt{\Delta t}Z_t
