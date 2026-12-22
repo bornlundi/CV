@@ -116,4 +116,4 @@ RK4 provides greater accuracy than Euler for the tested step sizes. Reducing the
 
 ### Numerical Solution Comparison and Numerical Error Comparison
 
-![ODE Comparison and Error Comparison](projects/numerical-ode-solver/results/ODE_solver.png)
+![ODE Comparison and Error Comparison](results/ODE_solver.png)
