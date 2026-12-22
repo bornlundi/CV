@@ -1,61 +1,78 @@
-"""
-Monte carlo method is a computational sim on repeated random sampling, 
-random variables and their distribution
-non normal, multivariate probabilities, 
-increasing sims, and samples, we converge on exact solution
-"""
 
-import pandas as pd
+# Import Libs
 import numpy as np
 import matplotlib.pyplot as plt
-import datetime as dt
-import yfinance as yf # get yahoo specific data
 
-# import data
-def get_data(stocks, start, end): 
-    
-    stockData = yf.download(stocks, start=start, end=end)["Close"] # get data back and get our close prices
-    returns = stockData.pct_change().dropna() # calculate daily percentage returns and remove missing values
-    
-    meanReturns = returns.mean() # average daily return for each stock
-    covMatrix = returns.cov() # measure how stocks move relative to one another
-    
-    return meanReturns, covMatrix
+# Assumptions
+S0 = 100 # stocks at $100 
+mu = 0.08 # assume 8% annual return , not gauranteed however
+sigma = 0.20 # 20% standard stock fluctation/ volatility
+T = 1 # just 1 year in the future stock price we look for
+days = 252 # only 252 trading days in a year
+simulations = 10000 # iterate 10k possible stock price paths
+dt = T / days # our daily times steps of 1/252
 
-# define our stocks and timeframe
-stockList = ["RY", "SHOP", "ENB", "CNR", "AEM", "ATD"] # selected TSX-listed companies
-stocks = [stock + ".TO" for stock in stockList] # add TSX identifier for Yahoo Finance
-endDate = dt.datetime.now()
-startDate = endDate - dt.timedelta(days=300) # use the past 300 days of data
+# Random markets
 
-meanReturns, covMatrix = get_data(stocks, startDate, endDate)
+Z = np.random.normal(
+    0, 1,
+    size=(days, simulations)
+) # 0 mean, 1 stdev, in matrix size of 252*10¨5 to be our random market shock
+
+# daily stock price growth using Brownian motion
+
+daily_growth = np.exp(
+    (mu - 0.5 * sigma**2) * dt
+    + sigma * np.sqrt(dt) * Z
+) #  e raiseed to the deterministic + random compoenent.
 
 
-# have data, define weights for portfolio
-weights = np.random.random(len(meanReturns)) # assign random weights to each stock
-weights /= np.sum(weights) # normalize weights so they add up to 100%
 
-# monte carlo Method
-mc_sims = 10000 # number of different market scenarios to simulate
-T = 252 # timeframe in trading days (approximately one trading year)
+# calculate all possible stock price paths across size row, down simulations column for next price
 
-meanM = np.full(shape=(T,len(weights)), fill_value=meanReturns) # create matrix of expected daily returns
-meanM = meanM.T # transpose matrix to match our calculations
+price_paths = S0 * np.vstack([
+    np.ones(simulations),
+    np.cumprod(daily_growth, axis=0)
+])
 
-portfolio_sims = np.full(shape=(T, mc_sims), fill_value=0.0) # store portfolio value for every simulation
+# get final stock prices. 
 
-initialPortfolio = 100000 # starting portfolio value
+final_prices = price_paths[-1, :] # get last entry from each col
 
-for m in range(0,mc_sims): 
-    # MC Loops
-    Z = np.random.normal(size=(T, len(weights))) # generate random market shocks for each stock and day
-    L = np.linalg.cholesky(covMatrix) # decompose covariance matrix to incorporate stock correlations
-    dailyReturns = meanM + np.inner(L,Z) # generate correlated daily returns
-    portfolio_sims[:, m] = np.cumprod(np.inner(weights, dailyReturns.T)+1)*initialPortfolio # compound daily returns to calculate portfolio value
 
-# plot all simulated portfolio trajectories
-plt.plot(portfolio_sims)
-plt.ylabel("Portfolio Value ($)")
-plt.xlabel("Days")
-plt.title("MC simulation of a portfolio")
+# stats and percentiles
+
+expected_price = np.mean(final_prices) # average price of all finals
+
+
+median_price = np.percentile(final_prices, 50) # middle price of all finals
+
+
+lower = np.percentile(final_prices, 2.5) # bottom 2.5%
+
+
+upper = np.percentile(final_prices, 97.5) # bottom 97.5%
+
+
+# 8. DISPLAY OUR RESULTS
+
+print("Expected final price:", expected_price) # mean prices
+print("Median final price:", median_price) # median price
+print(f"2.5th percentile: {lower}") #95% confidence interval
+print(f"97.5th percentile: {upper}")
+
+# 9. GRAPH OUR SIMULATED STOCK PRICE PATHS
+
+plt.plot(price_paths[:, :100], alpha=0.3) # alpha to get transparent lines
+plt.xlabel("Trading Days")
+plt.ylabel("Stock Price ($)")
+plt.title("Monte Carlo Stock Price Simulation")
+plt.show()
+
+# 10. GRAPH THE DISTRIBUTION OF FINAL STOCK PRICES
+
+plt.hist(final_prices, bins=50)
+plt.xlabel("Final Stock Price ($)")
+plt.ylabel("Frequency")
+plt.title("Distribution of Simulated Final Prices")
 plt.show()
