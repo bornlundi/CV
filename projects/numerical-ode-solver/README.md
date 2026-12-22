@@ -115,5 +115,6 @@ RK4 provides greater accuracy than Euler for the tested step sizes. Reducing the
 ## Results
 
 ### Numerical Solution Comparison and Numerical Error Comparison
+It's found that RK4 follows the analytical solution more closely than Euler's Method, demonstrating the improved accuracy of fourth-order integration. Where both methods become more accurate as the step size decreases. RK4 demonstrates a faster reduction in global error compared to Euler's Method.
 
 ![ODE Comparison and Error Comparison](results/ODE_solver.png)
